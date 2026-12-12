@@ -14,7 +14,11 @@ def candidates(evidence, metrics):
         if m["secondary_pass"] is not True: reasons.append("secondary_pending_or_failed")
         cpa=m["cost_per_outcome_usd"]
         if cpa is None or cpa<=0: reasons.append("no_positive_confirmed_rate")
-        cap=float(s["max_spend_usd"])
+        scope_cap=s.get("max_spend_usd")
+        if scope_cap is None:
+            reasons.append("missing_scope_cap")
+        scope_cap=float(scope_cap) if scope_cap is not None else 0.0
+        cap=scope_cap
         for limit in evidence["limits"]:
             if (limit["scope_id"],limit["ad_id"])!=(s["scope_id"],a["ad_id"]): continue
             if not visible(limit,req["as_of"]) or not visible(limit,req["as_of"],"effective_on"): continue
@@ -22,5 +26,5 @@ def candidates(evidence, metrics):
             if limit.get("remaining_capacity") is not None and cpa is not None:
                 cap=min(cap,float(limit["remaining_capacity"])*cpa)
         if cap<=0: reasons.append("no_capacity")
-        result.append({**m,"scope_cap_usd":float(s["max_spend_usd"]),"ad_cap_usd":max(0,cap),"eligible":not reasons,"reasons":reasons})
+        result.append({**m,"scope_cap_usd":max(0,scope_cap),"ad_cap_usd":max(0,cap),"eligible":not reasons,"reasons":reasons})
     return result
