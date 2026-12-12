@@ -1,4 +1,5 @@
 """Small self-contained fixture tests: no challenge data or network needed."""
+from contextlib import closing
 import csv
 import sqlite3
 import tempfile
@@ -24,10 +25,10 @@ class AuditTests(unittest.TestCase):
     def test_readonly_connection_does_not_write(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "ads.sqlite"
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection, connection:
                 connection.execute("CREATE TABLE records (id TEXT PRIMARY KEY, amount INTEGER)")
                 connection.execute("INSERT INTO records VALUES ('a', 5)")
-            with open_readonly(path) as connection:
+            with closing(open_readonly(path)) as connection:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM records").fetchone()[0], 1)
                 with self.assertRaises(sqlite3.OperationalError):
                     connection.execute("INSERT INTO records VALUES ('b', 3)")
@@ -38,7 +39,7 @@ class AuditTests(unittest.TestCase):
             dataset = root / "dataset"
             dataset.mkdir()
             src = dataset / "ads.sqlite"
-            with sqlite3.connect(src) as connection:
+            with closing(sqlite3.connect(src)) as connection, connection:
                 connection.execute("CREATE TABLE ads (ad_id TEXT, campaign_id TEXT)")
                 connection.execute("INSERT INTO ads VALUES ('ad1', 'c1')")
             before = src.read_bytes()
