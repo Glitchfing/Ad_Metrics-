@@ -13,7 +13,11 @@ def decide(evidence):
     videos=creative(evidence)
     allocated=sum(a["budget_usd"] for a in plan["allocations"])
     projected=sum(a["projected_outcomes"] for a in plan["allocations"])
-    refs=set()
+    refs={plan["case_id"]}
+    for r in plan["candidate_decisions"]:
+        refs.update((r["scope_id"],r["ad_id"]))
+    for r in evidence["reports"]["ab_tests"]:
+        if r.get("comparison_id"): refs.add(r["comparison_id"])
     for r in plan["candidate_decisions"]:
         for key in ("delivery_ids","outcome_report_ids","secondary_report_ids"):
             refs.update(r[key])
