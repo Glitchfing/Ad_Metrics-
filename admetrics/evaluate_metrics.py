@@ -22,7 +22,7 @@ def compare_metrics(actual, expected, request):
         for kind in ("primary","secondary"):
             target=row[kind]
             name=target["name"]
-            field={"cost_per_outcome":"cost_per_outcome_usd","max_confirmed_outcomes":"confirmed_outcomes"}.get(name) if kind=="primary" else "secondary_rate_pct" if name==request["secondary_metric"] else None
+            field={"cost_per_outcome":"cost_per_outcome_usd","max_confirmed_outcomes":"confirmed_outcomes","net_value":"historical_net_value_usd"}.get(name) if kind=="primary" else "secondary_rate_pct" if name==request["secondary_metric"] else None
             item={"scope_id":key[0],"ad_id":key[1],"kind":kind,"name":name,"expected":target}
             if candidate is None:
                 item["status"]="missing_candidate"
@@ -35,7 +35,9 @@ def compare_metrics(actual, expected, request):
                 if kind=="secondary":
                     item["limit_match"]=candidate["secondary_pass"]==target.get("meets_limit")
                 item["status"]="match" if item["value_match"] and item.get("limit_match",True) else "mismatch"
-                item["settlement_status_checked"]=False
+                item["actual_settlement_status"]=candidate.get("primary_statuses",{}).get(name) if kind=="primary" else candidate.get("secondary_status")
+                item["settlement_status_checked"]=item["actual_settlement_status"] is not None
+                item["settlement_status_match"]=item["actual_settlement_status"]==target["status"]
             checks.append(item)
     expected_refs={r["source_id"] for r in json.loads(expected["evidence_refs_json"])}
     actual_refs=set(actual["evidence_refs"])
@@ -56,7 +58,7 @@ def evaluate(dataset):
         except Exception as exc:
             import traceback
             results.append({"case_id":cid,"error":str(exc),"traceback":traceback.format_exc()})
-    return {"total_cases":len(results),"case_errors":sum("error" in r for r in results),"metric_counts":dict(counts),"scope":"Numeric metric and secondary pass agreement only; evidence ID overlap is diagnostic, not claim verification; settlement status not graded","cases":results}
+    return {"total_cases":len(results),"case_errors":sum("error" in r for r in results),"metric_counts":dict(counts),"settlement_counts":dict(Counter("match" if c["settlement_status_match"] else "mismatch" for r in results for c in r.get("metric_checks",[]) if c.get("settlement_status_checked"))),"scope":"Numeric metric and secondary pass agreement only; evidence ID overlap is diagnostic, not claim verification; settlement status reported separately","cases":results}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
