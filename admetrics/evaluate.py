@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import traceback
 from decimal import Decimal
 from pathlib import Path
 from admetrics.evidence import load_case
@@ -36,7 +37,7 @@ def evaluate(dataset):
             checks=compare(actual,by_id[cid])
             results.append({"case_id":cid,"status":"match" if all(checks.values()) else "mismatch","checks":checks,"actual_allocations":actual["allocations"],"expected_allocations":json.loads(by_id[cid]["allocations_json"]),"actual_unallocated":actual["unallocated_budget_usd"],"expected_unallocated":by_id[cid]["unallocated_budget_usd"]})
         except Exception as exc:
-            results.append({"case_id":cid,"status":"error","error_type":type(exc).__name__,"error":str(exc)})
+            results.append({"case_id":cid,"status":"error","error_type":type(exc).__name__,"error":str(exc),"traceback":traceback.format_exc()})
     return {"total":len(results),"counts":{s:sum(r["status"]==s for r in results) for s in ("match","mismatch","error")},"scope":"Exact allocation and unallocated budget only; not challenge accuracy","cases":results}
 
 if __name__=="__main__":
