@@ -10,6 +10,19 @@ def confirmed(row, cutoff, fields):
             (not row.get("settles_on") or visible(row, cutoff, "settles_on")) and
             all(row.get(f) is not None for f in fields))
 
+def historical_net_value(count, spend, request):
+    value=request.get("outcome_value_usd")
+    if count is None or value in (None,""):
+        return None
+    return count*(float(value)-float(request.get("incentive_cost_usd") or 0))-spend
+
+def measurement_status(value, rows, cutoff):
+    if value is not None:
+        return "confirmed"
+    if any(r.get("settles_on") and not visible(r,cutoff,"settles_on") for r in rows):
+        return "pending"
+    return "unavailable"
+
 def compute(evidence):
     req=evidence["request"]
     cutoff=req["as_of"]
@@ -38,7 +51,13 @@ def compute(evidence):
         op=req["secondary_operator"]
         limit=float(req["secondary_limit_pct"])
         passes=None if rate is None else (rate<=limit if op=="<=" else rate>=limit if op==">=" else None)
-        result.append({"scope_id":scope,"ad_id":ad,"historical_spend_usd":spend,"confirmed_outcomes":count,
+        relevant_outcomes=[r for r in reports["outcome_reports"] if r["delivery_id"] in ids and r["event"]==req["success_event"]]
+        relevant_secondary=[r for r in reports["secondary_reports"] if r["delivery_id"] in ids and r["metric"]==req["secondary_metric"]]
+        net=historical_net_value(count,spend,req)
+        result.append({"historical_net_value_usd":net,
+                       "primary_statuses":{"cost_per_outcome":measurement_status(ratio(spend,count),relevant_outcomes,cutoff),"max_confirmed_outcomes":measurement_status(count,relevant_outcomes,cutoff),"net_value":measurement_status(net,relevant_outcomes,cutoff)},
+                       "secondary_status":measurement_status(rate,relevant_secondary,cutoff),
+                       "scope_id":scope,"ad_id":ad,"historical_spend_usd":spend,"confirmed_outcomes":count,
                        "cost_per_outcome_usd":ratio(spend,count),"secondary_rate_pct":rate,
                        "secondary_pass":passes,"delivery_ids":sorted(ids),
                        "outcome_report_ids":[r["report_id"] for r in outcomes or []],
