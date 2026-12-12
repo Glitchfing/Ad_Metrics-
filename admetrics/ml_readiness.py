@@ -26,6 +26,7 @@ def profile(deliveries,ads,reports):
         grouped[r["delivery_id"],r["event"]].append(r)
     targets=defaultdict(list)
     exclusions=Counter()
+    diagnostics=Counter()
     for (did,event),rows in grouped.items():
         d=delivery.get(did)
         if d is None or not ad_campaign.get(d["ad_id"]):
@@ -37,12 +38,14 @@ def profile(deliveries,ads,reports):
             if len(candidates)!=1:
                 exclusions["ambiguous_latest"]+=1;continue
             r=candidates[0]
-            settled=date.fromisoformat(r["settles_on"])
+            settled=date.fromisoformat(r["settles_on"]) if r.get("settles_on") else latest
             available=max(latest,settled)
             if latest<observed or settled<observed or r["count"] is None or r["count"]<0:
                 exclusions["invalid_or_missing_target"]+=1;continue
-        except (ValueError,TypeError,KeyError):
-            exclusions["invalid_dates_or_fields"]+=1;continue
+        except (ValueError,TypeError,KeyError) as exc:
+            exclusions["invalid_dates_or_fields"]+=1
+            diagnostics[str(type(exc).__name__)+": "+str(exc)]+=1
+            continue
         targets[event].append({"delivery_id":did,"campaign_id":ad_campaign[d["ad_id"]],
                                "observed":observed,"available":available,"count":r["count"]})
     result={}
@@ -59,8 +62,8 @@ def profile(deliveries,ads,reports):
                        "train_campaigns":len({r["campaign_id"] for r in train}),
                        "test_campaigns":len(test_groups),
                        "status":"candidate_split" if train and test else "insufficient_strict_split"}
-    return {"events":result,"exclusions":dict(exclusions),"status":"readiness_only",
-            "limitations":["Latest recorded targets are retrospective, not features","No feature availability or independent cohort certification","Strict combined campaign and temporal split is diagnostic; no model trained"]}
+    return {"events":result,"exclusions":dict(exclusions),"diagnostics":dict(diagnostics),"status":"readiness_only",
+            "limitations":["Missing settlement date uses report date provisionally; settlement semantics require verification","Latest recorded targets are retrospective, not features","No feature availability or independent cohort certification","Strict combined campaign and temporal split is diagnostic; no model trained"]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
