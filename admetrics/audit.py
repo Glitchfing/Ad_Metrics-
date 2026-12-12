@@ -11,6 +11,7 @@ import hashlib
 import json
 import sqlite3
 from collections import Counter
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -61,7 +62,7 @@ def open_readonly(path: Path) -> sqlite3.Connection:
 def audit_sqlite(db_path: Path, schema: dict, tables: list, columns: list,
                  warnings: list[str], candidate_index: dict[str, list]) -> None:
     try:
-        with open_readonly(db_path) as con:
+        with closing(open_readonly(db_path)) as con:
             integrity = con.execute("PRAGMA quick_check").fetchone()[0]
             if integrity != "ok":
                 warnings.append(f"{db_path.name}: quick_check={integrity}")
