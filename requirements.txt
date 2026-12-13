@@ -1,1 +1,2 @@
-# Phase 1 uses Python 3.12 standard library only.
+# Analytical modules use the standard library; LLM configuration uses dotenv.
+python-dotenv>=1.0,<2
