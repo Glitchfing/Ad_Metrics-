@@ -44,3 +44,18 @@ A matching column name does not prove a valid join; there is no validated histor
 ### Important competition instructions
 
 Implement the eventual runnable submission in the official checkout's `code/` folder, generate `output.csv` through the agent, and follow the exact output JSON fields. The challenge also requires one per-case evaluator verdict, a usage report, coding-agent traces and a development transcript (`AGENTS.md`, `SUBMISSION.md`). This repo is the development workspace, not itself a submission.
+
+## LLM setup (Windows PowerShell, Python 3.11)
+
+From the repository root, with the official dataset at `..\dataset`:
+
+```powershell
+py -3.11 -m pip install -r requirements.txt
+Copy-Item .env.example .env
+notepad .env
+git check-ignore .env
+py -3.11 -m unittest discover -s tests -v
+py -3.11 -m admetrics.semantic_agent --dataset ..\dataset --case case_01 --output artifacts\agent\semantic_case_01.json
+```
+
+Set your API key and permitted model in `.env`. Do not overwrite an existing configured `.env`. Existing shell variables take precedence. Never commit or package `.env` or credentials; only `.env.example` is safe to distribute. The semantic stage validates source quotations but does not authorize allocations. Provider availability and competition eligibility must be confirmed before scored execution.
