@@ -39,7 +39,7 @@ def assess_unit_terms(evidence,metrics):
     match=re.search(r"Signed contribution terms published and effective on (\d{4}-\d{2}-\d{2}) are (.+?)\. These amounts already reflect returns and offer credits\.",q,re.I)
     if not match or date.fromisoformat(match[1])>date.fromisoformat(r["as_of"]): return {"status":"unsupported_rule","allocation_changed":False}
     if not re.search(r"one more \$[\d.]+ block",q,re.I): return {"status":"unsupported_rule","allocation_changed":False}
-    pairs=re.findall(r"\$([\d]+(?:\.[\d]+)?) per qualifying unit for (ad_\d+)",match[2])
+    pairs=re.findall(r"\$([\d]+(?:\.[\d]+)?)\s+(?:per qualifying unit\s+)?for\s+(ad_\d+)",match[2])
     terms={ad:Decimal(v) for v,ad in pairs}
     if len(terms)!=len(pairs) or not terms: return {"status":"ambiguous_terms","allocation_changed":False}
     budget=Decimal(str(r["budget_usd"]))
