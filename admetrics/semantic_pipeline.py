@@ -6,7 +6,7 @@ from pathlib import Path
 from admetrics.agent import run_case
 from admetrics.semantic_agent import interpret
 from admetrics.llm import Client
-from admetrics.signed_booking import assess as assess_signed_booking
+from admetrics.signed_booking import assess as assess_signed_booking, assess_unit_terms
 
 ROUTES={"financial":"financial_analysis","booking":"booking_analysis","capacity":"business_rules","eligibility":"business_rules","measurement":"performance_diagnostics","context":"context_analysis","peer":"performance_diagnostics","sensitivity":"sensitivity_analysis","experiment":"experiment_review","creative":"creative_review"}
 
@@ -45,6 +45,8 @@ def execute(dataset,case_id,client):
     before=len(client.calls)
     semantic=interpret(packet,client)
     packet["reasoning_view"]["signed_booking_analysis"]=assess_signed_booking(packet["raw_evidence"],packet["reasoning_view"]["decision"]["candidate_decisions"])
+    if packet['reasoning_view']['signed_booking_analysis']['status']=='unsupported_rule':
+        packet['reasoning_view']['signed_booking_analysis']=assess_unit_terms(packet['raw_evidence'],packet['reasoning_view']['decision']['candidate_decisions'])
     enforce_booking(packet)
     packet["semantic"]=semantic
     packet["tool_routes"]=route(packet,semantic)
