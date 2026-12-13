@@ -4,6 +4,7 @@ from pathlib import Path
 from admetrics.agent import run_case
 from admetrics.semantic_agent import interpret
 from admetrics.llm import Client
+from admetrics.signed_booking import assess as assess_signed_booking
 
 ROUTES={"financial":"financial_analysis","booking":"booking_analysis","capacity":"business_rules","eligibility":"business_rules","measurement":"performance_diagnostics","context":"context_analysis","peer":"performance_diagnostics","sensitivity":"sensitivity_analysis","experiment":"experiment_review","creative":"creative_review"}
 
@@ -20,6 +21,7 @@ def execute(dataset,case_id,client):
     packet=run_case(dataset,case_id)
     before=len(client.calls)
     semantic=interpret(packet,client)
+    packet["reasoning_view"]["signed_booking_analysis"]=assess_signed_booking(packet["raw_evidence"],packet["reasoning_view"]["decision"]["candidate_decisions"])
     packet["semantic"]=semantic
     packet["tool_routes"]=route(packet,semantic)
     packet["execution"].update(mode="semantic_analytical_prototype",model_calls=len(client.calls)-before,semantic_review_required=True,submission_ready=False)
