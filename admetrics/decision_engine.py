@@ -30,10 +30,10 @@ def decide(evidence):
     return {"case_id":plan["case_id"],"allocations":plan["allocations"],
             "unallocated_budget_usd":plan["unallocated_budget_usd"],
             "decision_metrics":{"allocated_usd":allocated,"projected_outcomes":projected,"projected_cpa_usd":ratio(allocated,projected)},
-            "candidate_decisions":plan["candidate_decisions"],"comparisons":comparisons,
+            "decision_status":plan.get("decision_status","baseline"),"candidate_decisions":plan["candidate_decisions"],"comparisons":comparisons,
             "creative_recommendations":[v["opening_shot_test"] for v in videos if v["opening_shot_test"]],
             "video_analysis":videos,"evidence_refs":sorted(refs),
-            "rationale":f"Allocated {allocated:.2f} USD to candidates passing initial eligibility and secondary checks; retained {plan['unallocated_budget_usd']:.2f} USD.",
+            "rationale":"Financial terms require source-grounded interpretation; no rollout authorized." if plan.get("decision_status")=="financial_terms_required" else f"Allocated {allocated:.2f} USD to candidates passing initial eligibility and secondary checks; retained {plan['unallocated_budget_usd']:.2f} USD.",
             "limitations":plan["limitations"]+["Descriptive comparisons only","No visual inspection or LLM reasoning","Not official submission schema"]}
 
 def main():
