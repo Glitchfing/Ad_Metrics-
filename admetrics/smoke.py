@@ -12,7 +12,7 @@ def check(dataset,case_id):
     plan={"case_id":case_id,"allocations_json":[{"scope":{"scope_id":a["scope_id"]},"ad_variant_id":a["ad_id"],"allocation_usd":a["budget_usd"]} for a in d["allocations"]],"unallocated_budget_usd":d["unallocated_budget_usd"]}
     verdict=validate(load_case(dataset,case_id),plan)
     json.dumps(packet,allow_nan=False)
-    return {"case_id":case_id,"status":"pass" if verdict["passed"] else "constraint_failure","errors":verdict["errors"]}
+    return {"case_id":case_id,"status":("review_required" if d.get("decision_status")=="financial_terms_required" else "pass") if verdict["passed"] else "constraint_failure","errors":verdict["errors"]}
 
 def run(dataset):
     with (dataset/"marketing_requests.csv").open(encoding="utf-8-sig",newline="") as f:
