@@ -1,77 +1,69 @@
-# AdMetrics — Evidence-Grounded Marketing Intelligence
+# AdMetrics — Evidence-Grounded Marketing Decision Agent
 
-A reproducible, CPU-first marketing decision intelligence project developed for HackerRank Orchestrate December 2026.
+**HackerRank Orchestrate, December 2026** — Python 3.11, local SQLite / CSV and media evidence, native Gemini JSON API, auditable deterministic budget and guardrail calculations. No frontend is required.
 
-## Phase 1: source dataset audit
+## Agent approach
 
-Phase 1 inspects the supplied request CSVs, SQLite databases, campaign briefs and creative media **without modifying the source files**. It produces a machine-readable inventory, database schemas, column-level profiles, integrity checks and a Markdown report.
+The request is resolved by `case_id`, the shared campaign brief by `campaign_id`, and each eligible client `scope_id` against the ad catalog and delivery-level performance reports. The evidence layer uses the request's `as_of` cutoff, distinguishes reported/pending outcomes, and checks the primary event, the secondary metric, eligibility, scope caps and ad-specific limits. Completed A/B reports are summarized by comparison arms without asserting causal attribution from non-comparable observations. Video-segment performance and recorded copy/CTA support limited, evidence-cited creative hypotheses. A semantic LLM interprets source-quoted requirements; it does not overwrite verified budget arithmetic. Signed economics and full-block bookings are calculated where explicit terms are available. Unsupported decisions leave budget unallocated rather than fabricating performance.
 
-The competition data is **not copied into this repository**. Obtain it from [the official challenge repository](https://github.com/interviewstreet/hackerrank-orchestrate-december26).
+Agent modules are in `admetrics/`. The model client in `admetrics/llm.py` supports native Gemini or compatible JSON APIs. `admetrics/semantic_agent.py` verifies quoted source spans; `admetrics/decision_engine.py`, `admetrics/optimizer.py`, `admetrics/constraints.py` and `admetrics/allocation_validator.py` control funding; `admetrics/completed_comparisons.py`, `admetrics/experiment_feasibility.py`, and `admetrics/creative.py` analyze comparisons and creative evidence. The output writer is `admetrics/batch.py`.
 
-### Windows PowerShell setup
+## One-command reproduction
 
-Clone this repository and the official challenge repository as siblings:
-
-```powershell
-git clone https://github.com/Glitchfing/Ad_Metrics-.git
-git clone https://github.com/interviewstreet/hackerrank-orchestrate-december26.git
-cd Ad_Metrics-
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m admetrics.audit --dataset ..\hackerrank-orchestrate-december26\dataset --output artifacts\audit
-python -m unittest discover -s tests -v
-```
-
-No third-party packages are required for this phase. Run the audit from any working directory by supplying an absolute dataset path if necessary.
-
-### Phase 1 artifacts
-
-- `dataset_inventory.csv` — files, sizes and hashes.
-- `database_schema.json` — discovered tables, columns, primary and foreign keys.
-- `table_statistics.csv` — counts and duplicates (duplicate estimation is skipped for wide tables).
-- `column_profiles.csv` — null counts and distinct counts.
-- `csv_profiles.csv` — request file headers, records, missing and distinct counts.
-- `data_quality_report.json` — checks and warnings, not silent data repair.
-- `candidate_relationships.json` — matching column names as **hypotheses only**.
-- `media_inventory.csv` — creative file inventory (metadata only).
-- `dataset_audit.md` — overview and validation gate.
-
-### What this phase does not claim
-
-A matching column name does not prove a valid join. Subsequent modules implement evidence retrieval, metrics, optimization and semantic interpretation.
-
-### Important competition instructions
-
-Implement the eventual runnable submission in the official checkout's `code/` folder, generate `output.csv` through the agent, and follow the exact output JSON fields. The challenge also requires one per-case evaluator verdict, a usage report, coding-agent traces and a development transcript (`AGENTS.md`, `SUBMISSION.md`). This repo is the development workspace, not itself a submission.
-
-## LLM setup (Windows PowerShell, Python 3.11)
-
-From the repository root, with the official dataset at `..\dataset`:
+Extract the **contents** of `code.zip` to a folder (no extra `code/` wrapping level) and supply the official challenge `dataset/` directory.
 
 ```powershell
 py -3.11 -m pip install -r requirements.txt
-Copy-Item .env.example .env
-notepad .env
-git check-ignore .env
-py -3.11 -m unittest discover -s tests -v
-py -3.11 -m admetrics.semantic_agent --dataset ..\dataset --case case_01 --output artifacts\agent\semantic_case_01.json
+py -3.11 main.py --dataset ..\dataset --output ..\output.csv --batch-dir .\traces
 ```
 
-Set your API key and permitted model in `.env`. Do not overwrite an existing configured `.env`. Existing shell variables take precedence. Never commit or package `.env` or credentials; only `.env.example` is safe to distribute. The semantic stage validates source quotations but does not authorize allocations. Provider availability and competition eligibility must be confirmed before scored execution.
+The bundled 500 scored case checkpoints in `traces/` support **deterministic replay** from the original agent's persisted execution. This replay requires no credentials and does not make new API calls. The actual submitted results were originally generated through the configured semantic-agent API; replay is a reproducibility convenience, not a claim of fresh model execution.
 
-## Final reproduction (no frontend required)
-
-From the repository root, configure the API using the existing .env, then run:
+For an **independent fresh agent API run**, configure `ADMETRICS_API_*` variables in a local `.env` based on `.env.example` and choose a new, empty directory:
 
 ```powershell
-py -3.11 -m admetrics.batch --dataset ..\dataset --output artifacts\final_batch
-py -3.11 -m admetrics.output_validation --dataset ..\dataset --csv artifacts\final_batch\prototype_output.csv
-py -3.11 -m admetrics.submission_report --dataset ..\dataset --batch artifacts\final_batch --output evaluation
-py -3.11 -m admetrics.quality_evaluator --batch artifacts\final_batch --csv artifacts\final_batch\prototype_output.csv --output evaluation\quality_audit.json
-Copy-Item artifacts\final_batch\prototype_output.csv output.csv -Force
+py -3.11 main.py --dataset ..\dataset --output ..\fresh_output.csv --batch-dir .\fresh_checkpoints
 ```
 
-Existing checkpoints are reused; a fresh output directory triggers live agent calls. Keep checkpoint versions consistent with the code and dataset. The independent audit checks saved evidence, not completeness of original retrieval. Screening flags are not confirmed errors. Creative interpretation, experiment feasibility, financial projection and semantic completeness remain limited. Structural success is not a hidden-answer accuracy score.
+Changing model versions, model availability, quotas, or source data can change semantic responses. Checkpoints prevent needless API retries and preserve the original run. Never commit or submit actual `.env` or credentials.
 
-For submission follow the official SUBMISSION.md and agent_trace_instructions.md. Include runnable code, requirements, evaluation reports and actual traces; exclude credentials, dataset, installed dependencies, caches and Git metadata. Preserve authentic conversation logs; do not fabricate missing traces. Recorded usage may omit failed calls from interrupted runs.
+## Evaluation and integrity
+
+Run from the extracted code directory or repository root:
+
+```powershell
+py -3.11 -m unittest discover -s tests
+py -3.11 -m admetrics.output_validation --dataset ..\dataset --csv ..\output.csv
+py -3.11 -m admetrics.quality_evaluator --batch .\traces --csv ..\output.csv --output .\evaluation\quality_audit.json
+py -3.11 -m admetrics.submission_report --dataset ..\dataset --batch .\traces --output .\evaluation
+```
+
+- `evaluation/evaluation.md`: one case verdict and retrieval/decision steps for each of the 500 scored requests. Structural and numerical checks do **not** certify semantic correctness against hidden answers.
+- `evaluation/quality_audit.json`: independent arithmetic/guardrail checks and *screening flags*, which are not equivalent to adjudicated errors.
+- `evaluation/usage_report.md`: per-model recorded calls, token totals and averages, plus a paid-tier price estimate for the recorded Gemini 3.5 Flash-Lite usage. Estimate uses Google's published standard API rates; it may differ from actual free-tier billing and excludes unpersisted failed calls.
+- `traces/case_*.json`: 500 execution packets with retrieval records, calculations, semantic requirements, diagnostics, and model usage metadata (no API credentials).
+- `tests/`: unit and regression checks. The 37 sample cases supply development validation only; scored cases have no public hidden-answer key.
+
+Known limitations: semantic/creative claim coverage is incomplete for some requests; context effects are descriptive rather than causal, some proposed tests require further human design review, and unseen-creative visual interpretation is not claimed. The evaluator reports these limitations instead of altering the submitted CSV or inventing ground truth.
+
+## Official submission
+
+The release expects three uploads: `code.zip`, generated `output.csv`, and `chat_transcript.zip`. Inside `chat_transcript.zip`, put authentic `log.txt` and **raw coding-agent session exports** as `agent-trace.zip`. Execution packets are not substitutes for coding-assistant conversation exports.
+
+From this GitHub development checkout, with `..\dataset` and `artifacts\final_batch` as already generated, run:
+
+```powershell
+py -3.11 submission_packager.py --dataset ..\dataset --batch artifacts\final_batch
+```
+
+This refreshes the evaluation, runs validation and emits fresh `..\AdMetrics_Submission\code.zip` and `output.csv`. It also creates the transcript archive only when an authentic development log and raw coding-agent traces are available, otherwise it reports precisely what is missing. It never fabricates conversations. When actual exports exist:
+
+```powershell
+py -3.11 submission_packager.py --dataset ..\dataset --batch artifacts\final_batch --log ..\log.txt --agent-traces ..\agent-trace
+```
+
+Follow [official SUBMISSION.md](https://github.com/interviewstreet/hackerrank-orchestrate-december26/blob/main/SUBMISSION.md), [AGENTS.md](https://github.com/interviewstreet/hackerrank-orchestrate-december26/blob/main/AGENTS.md) and [agent_trace_instructions.md](https://github.com/interviewstreet/hackerrank-orchestrate-december26/blob/main/agent_trace_instructions.md). Upload the three files to the [December challenge](https://www.hackerrank.com/contests/hackerrank-orchestrate-december26/challenges/are-the-campaigns-working).
+
+## Development checkout
+
+`Glitchfing/Ad_Metrics-` is the development repository; the official kickoff data remains under `interviewstreet/hackerrank-orchestrate-december26/dataset`. Keep the supplied dataset unchanged. Do not include datasets, virtual environments, downloaded dependencies, Git history, secrets, or private authentication material in the ZIP.
