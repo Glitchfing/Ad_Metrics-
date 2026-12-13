@@ -1,0 +1,34 @@
+"""Single-case orchestration baseline; no model calls or submission claims."""
+import argparse
+import json
+from pathlib import Path
+from admetrics.evidence import load_case
+from admetrics.briefs import retrieve_brief
+from admetrics.evidence_packet import compact
+from admetrics.request_intelligence import interpret
+
+def run_case(dataset,case_id):
+    evidence=load_case(dataset,case_id)
+    brief=retrieve_brief(dataset,evidence["request"]["campaign_id"])
+    result=compact(evidence,brief)
+    result["reasoning_view"]["request_interpretation"]=interpret(evidence["request"])
+    result["execution"]={"case_id":case_id,"mode":"deterministic_baseline",
+        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request"],
+        "model_calls":0,"semantic_review_required":True,"submission_ready":False}
+    return result
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--dataset",required=True,type=Path)
+    p.add_argument("--case",required=True)
+    p.add_argument("--output",required=True,type=Path)
+    a=p.parse_args()
+    dataset=a.dataset.resolve();output=a.output.resolve()
+    if output==dataset or dataset in output.parents: raise ValueError("Output must be outside dataset")
+    result=run_case(dataset,a.case)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    tmp=output.with_name(output.name+".tmp")
+    tmp.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
+    tmp.replace(output)
+    print(json.dumps(result["execution"],indent=2))
+if __name__=="__main__": main()
