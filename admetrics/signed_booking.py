@@ -32,3 +32,27 @@ def assess(evidence,metrics):
     positive=[x for x in rows if Decimal(x["net_value_usd"])>0]
     winner=sorted(positive,key=lambda x:(-Decimal(x["net_value_usd"]),x["scope_id"],x["ad_id"]))[0] if positive else None
     return {"status":"calculated_signed_booking","allocation_changed":False,"options":rows,"recommended_option":winner,"recommended_budget_usd":str(budget if winner else Decimal(0)),"unallocated_budget_usd":str(Decimal(0) if winner else budget)}
+
+def assess_unit_terms(evidence,metrics):
+    r=evidence["request"]; q=r["question"]
+    if r["objective"]!="net_value": return {"status":"unsupported_rule","allocation_changed":False}
+    match=re.search(r"Signed contribution terms published and effective on (\d{4}-\d{2}-\d{2}) are (.+?)\. These amounts already reflect returns and offer credits\.",q,re.I)
+    if not match or date.fromisoformat(match[1])>date.fromisoformat(r["as_of"]): return {"status":"unsupported_rule","allocation_changed":False}
+    if not re.search(r"one more \$[\d.]+ block",q,re.I): return {"status":"unsupported_rule","allocation_changed":False}
+    pairs=re.findall(r"\$([\d]+(?:\.[\d]+)?) per qualifying unit for (ad_\d+)",match[2])
+    terms={ad:Decimal(v) for v,ad in pairs}
+    if len(terms)!=len(pairs) or not terms: return {"status":"ambiguous_terms","allocation_changed":False}
+    budget=Decimal(str(r["budget_usd"]))
+    rows=[]
+    for m in metrics:
+        if not m.get("eligible") or m.get("secondary_pass") is not True: continue
+        if m["ad_id"] not in terms: return {"status":"missing_signed_terms","allocation_changed":False}
+        if min(Decimal(str(m["scope_cap_usd"])),Decimal(str(m["ad_cap_usd"])))<budget: continue
+        spend=Decimal(str(m["historical_spend_usd"])); count=Decimal(str(m["confirmed_outcomes"]))
+        if spend<=0 or count<=0: continue
+        projected=budget*count/spend
+        value=terms[m["ad_id"]]
+        rows.append({"scope_id":m["scope_id"],"ad_id":m["ad_id"],"projected_outcomes":float(projected),"net_value_usd":str(projected*value-budget),"signed_contribution_usd":str(value),"source_id":r["case_id"],"source_quote":match[0],"outcome_report_ids":m["outcome_report_ids"],"secondary_report_ids":m["secondary_report_ids"]})
+    positive=[x for x in rows if Decimal(x["net_value_usd"])>0]
+    winner=sorted(positive,key=lambda x:(-Decimal(x["net_value_usd"]),x["scope_id"],x["ad_id"]))[0] if positive else None
+    return {"status":"calculated_signed_booking","allocation_changed":False,"options":rows,"recommended_option":winner,"recommended_budget_usd":str(budget if winner else Decimal(0)),"unallocated_budget_usd":str(Decimal(0) if winner else budget),"projection_method":"continuous historical rate; no explicit whole-unit rounding requirement"}
