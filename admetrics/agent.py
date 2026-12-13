@@ -7,6 +7,7 @@ from admetrics.briefs import retrieve_brief
 from admetrics.evidence_packet import compact
 from admetrics.request_intelligence import interpret
 from admetrics.case_context import assess
+from admetrics.business_rules import compile_rules
 from admetrics.evidence_packet import size
 
 def run_case(dataset,case_id):
@@ -15,6 +16,7 @@ def run_case(dataset,case_id):
     result=compact(evidence,brief)
     result["reasoning_view"]["request_interpretation"]=interpret(evidence["request"])
     result["reasoning_view"]["context_analysis"]=assess(evidence)
+    result["reasoning_view"]["business_rules"]=compile_rules(evidence["request"])
     if "diagnostics" in result:
         diag=result["diagnostics"]
         diag["reasoning_bytes"]=size(result["reasoning_view"])
