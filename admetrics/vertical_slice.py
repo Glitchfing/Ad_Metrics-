@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from admetrics.agent import run_case
+from admetrics.completed_comparisons import comparisons
 
 def summarize(result):
     view=result["reasoning_view"]
@@ -18,8 +19,9 @@ def summarize(result):
     allocations=[{"ad_variant_id":a["ad_id"],"scope":{"scope_id":a["scope_id"]},"allocation_usd":a["budget_usd"]} for a in decision["allocations"]]
     return {"case_id":req["case_id"],"campaign_brief":view["brief"]["source_path"],"allocations_json":allocations,
             "unallocated_budget_usd":decision["unallocated_budget_usd"],"decision_metrics_json":metrics,
+            "comparisons_json":comparisons(result["raw_evidence"]) if "raw_evidence" in result else [],
             "rationale":decision["rationale"],"status":"allocation_prototype",
-            "limitations":decision["limitations"]+["Creative and comparison output not yet serialized; semantic request review pending"]}
+            "limitations":decision["limitations"]+["Creative output and comparison design review pending; semantic request review pending"]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
