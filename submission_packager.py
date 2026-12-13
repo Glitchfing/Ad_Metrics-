@@ -18,7 +18,7 @@ SECRET_PATTERN=re.compile(r"AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}",re.I)
 
 def run(*args):
     print("+", " ".join(str(s) for s in args),flush=True)
-    subprocess.run([sys.executable,*map(str,args)],check=True)
+    subprocess.run([sys.executable,*map(str,args)],check=True,cwd=Path(__file__).resolve().parent)
 
 def add_tree(z,src,prefix):
     for p in sorted(src.rglob("*")):
@@ -121,7 +121,9 @@ def main():
     print("OUTPUT CSV READY:",target/"output.csv","rows: 500 sha256:",digest)
     log=resolve(a.log) if a.log is not None else (repo.parent/"log.txt")
     trace_dir=resolve(a.agent_traces) if a.agent_traces is not None else (repo.parent/"agent-trace")
-    if not log.is_file() or not trace_dir.is_dir() or not any(trace_dir.rglob("*")):
+    if not log.is_file() or not trace_dir.is_dir() or not any(p.is_file() for p in trace_dir.rglob("*")):
+        stale=target/"chat_transcript.zip"
+        if stale.exists(): stale.unlink()
         print("TRANSCRIPT NOT YET READY. Authentic log required:",log)
         print("Raw coding-agent exports required in:",trace_dir)
         print("Do not substitute scored case_*.json packets for conversation exports.")
