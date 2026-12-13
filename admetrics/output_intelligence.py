@@ -43,6 +43,10 @@ def enrich(packet,row):
     for c in row["comparisons_json"]:
         cite(c["comparison_id"],"Recorded completed comparison.")
         for arm in c["arms"]: cite(arm,"Recorded comparison arm.")
+    if recommendations and any(word in r["question"].lower() for word in ("test","experiment","comparison")):
+        rec=recommendations[0]
+        row["comparisons_json"].append({"status":"proposed","comparison_id":None,"arms":["current opening","earlier CTA segment"],"varied":["opening sequence"],"held_fixed":["audience","placement","offer","copy","CTA","spend per arm"],"decision_rule":f"Switch only if {r['objective']} improves and {r['secondary_metric']} {r['secondary_operator']} {r['secondary_limit_pct']}% after both arms settle."})
+        reasons.append("Proposed creative test is not authorized for spending; cost and settlement feasibility require verified terms.")
     row["creative_recommendations_json"]=recommendations
     row["evidence_refs_json"]=refs
     row["rationale"]=" ".join(reasons)
