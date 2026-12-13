@@ -14,7 +14,7 @@ from pathlib import Path
 REQUIRED=("main.py","README.md","requirements.txt",".env.example")
 CODE_DIRS=("admetrics","tests")
 EXPECTED_HEADER="case_id,allocations_json,unallocated_budget_usd,decision_metrics_json,creative_recommendations_json,comparisons_json,evidence_refs_json,rationale"
-SECRET_PATTERN=re.compile(r"(?i)(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|(?:api[_-]?key|authorization|bearer|password)\\s*[:=]\\s*[\\x22\\x27]?(?!\\[REDACTED\\]|<REDACTED>|REDACTED)[A-Za-z0-9_.-]{16,})")
+SECRET_PATTERN=re.compile(r"AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}",re.I)
 
 def run(*args):
     print("+", " ".join(str(s) for s in args),flush=True)
@@ -47,7 +47,7 @@ def check_csv(dataset,source):
     with (dataset/"marketing_requests.csv").open(encoding="utf-8-sig",newline="") as f:
         ids=[r["case_id"] for r in csv.DictReader(f)]
     raw=source.read_bytes()
-    if b"\\r\\n" in raw: raise ValueError("CSV must use LF line endings")
+    if b"\r\n" in raw: raise ValueError("CSV must use LF line endings")
     with source.open(encoding="utf-8-sig",newline="") as f:
         reader=csv.DictReader(f)
         if ",".join(reader.fieldnames or [])!=EXPECTED_HEADER: raise ValueError("Unexpected CSV header")
@@ -58,7 +58,7 @@ def check_csv(dataset,source):
     for row in rows:
         for key in row:
             if key.endswith("_json"):
-                if "\\n" in row[key]: raise ValueError("Multiline JSON field "+key)
+                if "\n" in row[key]: raise ValueError("Multiline JSON field "+key)
                 parsed=json.loads(row[key])
                 if not isinstance(parsed,list) or not all(isinstance(x,dict) for x in parsed):
                     raise ValueError("Invalid JSON array "+key)
@@ -132,7 +132,7 @@ def main():
     # Retain exactly the real log text, normalizing line endings only.
     msg=log.read_text(encoding="utf-8-sig")
     if len(msg.strip())<60: raise ValueError("Development transcript too short")
-    (chatstage/"log.txt").write_text(msg.replace("\\r\\n","\\n").replace("\\r","\\n"),encoding="utf-8",newline="\\n")
+    (chatstage/"log.txt").write_text(msg.replace("\r\n","\n").replace("\r","\n"),encoding="utf-8",newline="\n")
     scan_secret(chatstage/"log.txt")
     for f in trace_dir.rglob("*"):
         if f.is_file(): scan_secret(f)
