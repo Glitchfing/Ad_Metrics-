@@ -15,6 +15,11 @@ class Client:
         self.key=os.environ["ADMETRICS_API_KEY"]
         if not self.base.startswith("https://"): raise ValueError("HTTPS endpoint required")
         self.calls=[]
+    def list_models(self):
+        req=Request(self.base+"/models",headers={"Authorization":"Bearer "+self.key})
+        with urlopen(req,timeout=30) as response:
+            result=json.load(response)
+        return sorted(row["id"] for row in result.get("data",[]) if isinstance(row.get("id"),str))
     def complete(self,system,payload):
         body=json.dumps({"model":self.model,"messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(payload,allow_nan=False)}],"temperature":0,"response_format":{"type":"json_object"}}).encode()
         for attempt in range(3):
@@ -31,7 +36,11 @@ class Client:
                 return parsed
             except HTTPError as exc:
                 record["status"]=exc.code
-                if exc.code not in (429,500,502,503,504) or attempt==2: raise RuntimeError("Model HTTP status "+str(exc.code)) from None
+                try:
+                    detail=json.loads(exc.read(8192)).get("error",{}).get("message","")
+                    detail=str(detail).replace(self.key,"[REDACTED]")[:500]
+                except (ValueError,AttributeError): detail=""
+                if exc.code not in (429,500,502,503,504) or attempt==2: raise RuntimeError("Model HTTP status "+str(exc.code)+": "+detail) from None
             except URLError:
                 record["status"]="network_error"
                 if attempt==2: raise RuntimeError("Model network failure") from None
