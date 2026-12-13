@@ -47,6 +47,8 @@ def enrich(packet,row):
         rec=recommendations[0]
         row["comparisons_json"].append({"status":"proposed","comparison_id":None,"arms":["current opening","earlier CTA segment"],"varied":["opening sequence"],"held_fixed":["audience","placement","offer","copy","CTA","spend per arm"],"decision_rule":f"Switch only if {r['objective']} improves and {r['secondary_metric']} {r['secondary_operator']} {r['secondary_limit_pct']}% after both arms settle."})
         reasons.append("Proposed creative test is not authorized for spending; cost and settlement feasibility require verified terms.")
+    from admetrics.final_enrichment import supplement
+    supplement(packet,row,recommendations,reasons,cite)
     row["creative_recommendations_json"]=recommendations
     row["evidence_refs_json"]=refs
     row["rationale"]=" ".join(reasons)
