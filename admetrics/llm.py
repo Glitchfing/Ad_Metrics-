@@ -1,0 +1,34 @@
+"""Configurable JSON chat client; no credentials in source or traces."""
+import os,json,time
+from urllib.request import Request,urlopen
+from urllib.error import HTTPError,URLError
+
+class Client:
+    def __init__(self):
+        self.base=os.environ["ADMETRICS_API_BASE"].rstrip("/")
+        self.model=os.environ["ADMETRICS_MODEL"]
+        self.key=os.environ["ADMETRICS_API_KEY"]
+        if not self.base.startswith("https://"): raise ValueError("HTTPS endpoint required")
+        self.calls=[]
+    def complete(self,system,payload):
+        body=json.dumps({"model":self.model,"messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(payload,allow_nan=False)}],"temperature":0,"response_format":{"type":"json_object"}}).encode()
+        for attempt in range(3):
+            start=time.monotonic()
+            record={"model":self.model,"attempt":attempt+1,"usage":None}
+            self.calls.append(record)
+            try:
+                req=Request(self.base+"/chat/completions",data=body,headers={"Authorization":"Bearer "+self.key,"Content-Type":"application/json"})
+                with urlopen(req,timeout=90) as response: result=json.load(response)
+                record["usage"]=result.get("usage")
+                parsed=json.loads(result["choices"][0]["message"]["content"])
+                if not isinstance(parsed,dict): raise ValueError("Expected JSON object")
+                record["status"]="ok"
+                return parsed
+            except HTTPError as exc:
+                record["status"]=exc.code
+                if exc.code not in (429,500,502,503,504) or attempt==2: raise RuntimeError("Model HTTP status "+str(exc.code)) from None
+            except URLError:
+                record["status"]="network_error"
+                if attempt==2: raise RuntimeError("Model network failure") from None
+            finally: record["seconds"]=round(time.monotonic()-start,3)
+            time.sleep(2**attempt)
