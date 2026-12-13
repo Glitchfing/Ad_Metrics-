@@ -1,11 +1,16 @@
 """Configurable JSON chat client; no credentials in source or traces."""
 import os,json,time
+from pathlib import Path
+from dotenv import load_dotenv
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError,URLError
 
 class Client:
     def __init__(self):
-        self.base=os.environ["ADMETRICS_API_BASE"].rstrip("/")
+        load_dotenv(Path(__file__).resolve().parents[1]/".env", override=False, interpolate=False)
+        missing=[name for name in ("ADMETRICS_API_BASE","ADMETRICS_MODEL","ADMETRICS_API_KEY") if not os.getenv(name,"").strip()]
+        if missing: raise ValueError("Missing configuration: "+", ".join(missing)+"; copy .env.example to .env and configure it")
+        self.base=os.environ["ADMETRICS_API_BASE"].strip().rstrip("/")
         self.model=os.environ["ADMETRICS_MODEL"]
         self.key=os.environ["ADMETRICS_API_KEY"]
         if not self.base.startswith("https://"): raise ValueError("HTTPS endpoint required")
