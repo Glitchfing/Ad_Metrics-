@@ -39,7 +39,7 @@ No third-party packages are required for this phase. Run the audit from any work
 
 ### What this phase does not claim
 
-A matching column name does not prove a valid join; there is no validated historical dataset, ETL, forecasting model or allocation engine yet. Phase 2 will verify relations, report publication dates, and correct observation grains before computing performance statistics.
+A matching column name does not prove a valid join. Subsequent modules implement evidence retrieval, metrics, optimization and semantic interpretation.
 
 ### Important competition instructions
 
@@ -59,3 +59,19 @@ py -3.11 -m admetrics.semantic_agent --dataset ..\dataset --case case_01 --outpu
 ```
 
 Set your API key and permitted model in `.env`. Do not overwrite an existing configured `.env`. Existing shell variables take precedence. Never commit or package `.env` or credentials; only `.env.example` is safe to distribute. The semantic stage validates source quotations but does not authorize allocations. Provider availability and competition eligibility must be confirmed before scored execution.
+
+## Final reproduction (no frontend required)
+
+From the repository root, configure the API using the existing .env, then run:
+
+```powershell
+py -3.11 -m admetrics.batch --dataset ..\dataset --output artifacts\final_batch
+py -3.11 -m admetrics.output_validation --dataset ..\dataset --csv artifacts\final_batch\prototype_output.csv
+py -3.11 -m admetrics.submission_report --dataset ..\dataset --batch artifacts\final_batch --output evaluation
+py -3.11 -m admetrics.quality_evaluator --batch artifacts\final_batch --csv artifacts\final_batch\prototype_output.csv --output evaluation\quality_audit.json
+Copy-Item artifacts\final_batch\prototype_output.csv output.csv -Force
+```
+
+Existing checkpoints are reused; a fresh output directory triggers live agent calls. Keep checkpoint versions consistent with the code and dataset. The independent audit checks saved evidence, not completeness of original retrieval. Screening flags are not confirmed errors. Creative interpretation, experiment feasibility, financial projection and semantic completeness remain limited. Structural success is not a hidden-answer accuracy score.
+
+For submission follow the official SUBMISSION.md and agent_trace_instructions.md. Include runnable code, requirements, evaluation reports and actual traces; exclude credentials, dataset, installed dependencies, caches and Git metadata. Preserve authentic conversation logs; do not fabricate missing traces. Recorded usage may omit failed calls from interrupted runs.
