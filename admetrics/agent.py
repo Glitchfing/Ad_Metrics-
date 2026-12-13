@@ -10,8 +10,9 @@ from admetrics.case_context import assess
 from admetrics.business_rules import compile_rules
 from admetrics.financial_intelligence import assess as assess_finance
 from admetrics.evidence_packet import size
+from admetrics.booking_integration import assess as assess_booking
 
-def run_case(dataset,case_id):
+def run_case(dataset,case_id,reviewed_booking=None):
     evidence=load_case(dataset,case_id)
     brief=retrieve_brief(dataset,evidence["request"]["campaign_id"])
     result=compact(evidence,brief)
@@ -19,12 +20,13 @@ def run_case(dataset,case_id):
     result["reasoning_view"]["context_analysis"]=assess(evidence)
     result["reasoning_view"]["business_rules"]=compile_rules(evidence["request"])
     result["reasoning_view"]["financial_analysis"]=assess_finance(evidence["request"],result["reasoning_view"]["decision"]["candidate_decisions"])
+    result["reasoning_view"]["booking_analysis"]=assess_booking(evidence["request"],result["reasoning_view"]["decision"]["candidate_decisions"],reviewed_booking)
     if "diagnostics" in result:
         diag=result["diagnostics"]
         diag["reasoning_bytes"]=size(result["reasoning_view"])
         diag["byte_reduction_pct"]=100*(diag["baseline_bytes"]-diag["reasoning_bytes"])/diag["baseline_bytes"]
     result["execution"]={"case_id":case_id,"mode":"deterministic_baseline",
-        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context","compile_business_rules","assess_finance"],
+        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context","compile_business_rules","assess_finance","assess_booking"],
         "model_calls":0,"semantic_review_required":True,"submission_ready":False}
     return result
 
@@ -33,10 +35,11 @@ def main():
     p.add_argument("--dataset",required=True,type=Path)
     p.add_argument("--case",required=True)
     p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--reviewed-booking",type=Path)
     a=p.parse_args()
     dataset=a.dataset.resolve();output=a.output.resolve()
     if output==dataset or dataset in output.parents: raise ValueError("Output must be outside dataset")
-    result=run_case(dataset,a.case)
+    result=run_case(dataset,a.case,json.loads(a.reviewed_booking.read_text(encoding="utf-8")) if a.reviewed_booking else None)
     output.parent.mkdir(parents=True,exist_ok=True)
     tmp=output.with_name(output.name+".tmp")
     tmp.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
