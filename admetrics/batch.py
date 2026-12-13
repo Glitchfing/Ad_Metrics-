@@ -5,6 +5,7 @@ from admetrics.semantic_pipeline import execute
 from admetrics.vertical_slice import summarize
 from admetrics.allocation_validator import validate
 from admetrics.llm import Client
+from admetrics.output_intelligence import enrich
 
 FIELDS=["case_id","allocations_json","unallocated_budget_usd","decision_metrics_json","creative_recommendations_json","comparisons_json","evidence_refs_json","rationale"]
 
@@ -14,7 +15,7 @@ def serialize(packet):
     check=validate(packet["raw_evidence"],s)
     if not check["passed"]: raise ValueError(str(check["errors"]))
     comparisons=[{k:v for k,v in c.items() if k in ("status","comparison_id","arms","varied","held_fixed","finding")} for c in s["comparisons_json"]]
-    return {**{k:s[k] for k in ("case_id","allocations_json","unallocated_budget_usd","decision_metrics_json","rationale")},"creative_recommendations_json":[],"comparisons_json":comparisons,"evidence_refs_json":[{"source_id":i,"detail":"Case evidence; claim-level attribution pending"} for i in d["evidence_refs"]]}
+    return enrich(packet,{**{k:s[k] for k in ("case_id","allocations_json","unallocated_budget_usd","decision_metrics_json","rationale")},"creative_recommendations_json":[],"comparisons_json":comparisons,"evidence_refs_json":[{"source_id":i,"detail":"Case evidence; claim-level attribution pending"} for i in d["evidence_refs"]]})
 
 def atomic(path,obj):
     tmp=path.with_suffix(".tmp")
