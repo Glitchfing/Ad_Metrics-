@@ -35,12 +35,13 @@ def main():
     with (dataset/"marketing_requests.csv").open(encoding="utf-8-sig",newline="") as f: ids=[r["case_id"] for r in csv.DictReader(f)]
     if len(ids)!=len(set(ids)): raise ValueError("Duplicate case IDs")
     if a.limit: ids=ids[:a.limit]
-    client=Client(); rows=[]; errors={}
+    client=None; rows=[]; errors={}
     for cid in ids:
         path=out/(cid+".json")
         try:
             if path.exists(): packet=json.loads(path.read_text(encoding="utf-8"))
             else:
+                if client is None: client=Client()
                 packet=execute(dataset,cid,client)
                 atomic(path,packet)
             row=serialize(packet)
@@ -54,6 +55,6 @@ def main():
     with (out/"prototype_output.csv").open("w",encoding="utf-8",newline="") as f:
         w=csv.DictWriter(f,fieldnames=FIELDS,lineterminator="\n");w.writeheader()
         for row in rows: w.writerow({k:json.dumps(v,ensure_ascii=False,separators=(",",":"),allow_nan=False) if k.endswith("_json") else v for k,v in row.items()})
-    atomic(out/"batch_report.json",{"requested":len(ids),"written":len(rows),"errors":errors,"submission_ready":False,"model_calls_this_run":client.calls})
+    atomic(out/"batch_report.json",{"requested":len(ids),"written":len(rows),"errors":errors,"submission_ready":False,"model_calls_this_run":client.calls if client is not None else []})
     print(json.dumps({"requested":len(ids),"written":len(rows),"errors":errors,"submission_ready":False},indent=2))
 if __name__=="__main__": main()
