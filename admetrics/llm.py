@@ -15,6 +15,9 @@ class Client:
         self.key=os.environ["ADMETRICS_API_KEY"]
         if not self.base.startswith("https://"): raise ValueError("HTTPS endpoint required")
         self.calls=[]
+        self.min_interval=float(os.getenv("ADMETRICS_MIN_REQUEST_INTERVAL","5"))
+        if not 0<=self.min_interval<3600: raise ValueError("Invalid request interval")
+        self.next_request=0.0
         self.native=os.getenv("ADMETRICS_API_MODE","openai").lower()=="gemini"
         if self.native: self.model=self.model.removeprefix("models/")
     def list_models(self):
@@ -31,7 +34,9 @@ class Client:
             config["generationConfig"]["responseSchema"]=schema
             body=json.dumps(config).encode()
         for attempt in range(3):
+            time.sleep(max(0,self.next_request-time.monotonic()))
             start=time.monotonic()
+            self.next_request=start+self.min_interval
             record={"model":self.model,"attempt":attempt+1,"usage":None}
             self.calls.append(record)
             try:
@@ -59,6 +64,10 @@ class Client:
                     detail=json.loads(exc.read(8192)).get("error",{}).get("message","")
                     detail=str(detail).replace(self.key,"[REDACTED]")[:500]
                 except (ValueError,AttributeError): detail=""
+                if exc.code==429:
+                    try: delay=float(exc.headers.get("Retry-After","60"))
+                    except (ValueError,TypeError): delay=60
+                    self.next_request=max(self.next_request,time.monotonic()+max(60,delay))
                 if exc.code not in (429,500,502,503,504) or attempt==2: raise RuntimeError("Model HTTP status "+str(exc.code)+": "+detail) from None
             except URLError:
                 record["status"]="network_error"
