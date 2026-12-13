@@ -19,6 +19,25 @@ HINTS = {
     "financial_terms": r"\b(?:net value|incentive|margin|fee|worth)\b",
 }
 
+# Routing hints only: preserve exact spans and never infer missing terms.
+ADDITIONAL_HINTS = {
+    "fixed_booking": r"\b(?:complete block|full-budget alternatives?|no partial blocks?|signed block quotes?|fixed[- ]price|at most one)\b",
+    "minimum_evidence": r"\b(?:at least|minimum of)\s+\d+\s+confirmed outcomes?\b",
+    "signed_terms": r"\b(?:signed|published and effective|contribution per|offer credits?)\b",
+    "operational_capacity": r"\b(?:inventory|capacity|stock|fulfillment limits?|booking caps?)\b",
+    "measurement_semantics": r"\b(?:attributed|qualifying|retained|deducted|return window|reviewed cohort|partial window)\b",
+    "creative_approval": r"\b(?:placement approval|approved creative|shipped creative|placement review)\b",
+    "peer_benchmark": r"\b(?:peer|competitor|benchmark|reference extract)\b",
+    "sensitivity": r"\b(?:stress[- ]test|reversed|one additional|one more return|break[- ]even|largest number|maximum tolerable)\b",
+    "marginal_budget": r"\b(?:another dollar|additional dollar|remaining capacity|still have room|unused dollars)\b",
+    "projection": r"\b(?:project\w*|forecast\w*|round\w* down|whole outcomes?)\b",
+    "test_feasibility": r"\b(?:both arms|test fee|test cost|test price|report by|placement quote)\b",
+    "context": r"\b(?:language|audience|placement|device|weekend|holiday|season\w*|festive|region|weather|creator)\b",
+    "funnel": r"\b(?:funnel|drop[- ]?off|impressions|clicks|installs|starts)\b",
+    "guardrail": r"\b(?:ceiling|floor|limit|threshold|rejection rate|cancellation rate)\b",
+}
+HINTS.update(ADDITIONAL_HINTS)
+
 def interpret(request):
     question=request.get("question") or ""
     extracted=[]
