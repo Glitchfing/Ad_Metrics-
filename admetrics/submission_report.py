@@ -79,8 +79,8 @@ def main():
         cost=(Decimal(inp)*rate[0]+Decimal(out)*rate[1])/Decimal(1000000) if rate else None
         if cost is None: unknown.append(model)
         else: priced+=cost
-        usage.append(f"| {safe(model)} | {len(records)} | {ok} | {inp} | {out} | {tok} | {float(cost):.6f} " +(" |" if cost is not None else "|"))
-        if cost is None: usage[-1]=f"| {safe(model)} | {len(records)} | {ok} | {inp} | {out} | {tok} | unknown |"
+        cost_text=f"{cost:.6f}" if cost is not None else "unknown"
+        usage.append(f"| {safe(model)} | {len(records)} | {ok} | {inp} | {out} | {tok} | {cost_text} |")
     usage.extend(["",f"- Scored requests: {len(requests)}",
                   f"- Recorded attempts: {total_call}; successful attempts: {total_ok}",
                   f"- Requests without model traces: {missing}",
