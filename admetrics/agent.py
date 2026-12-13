@@ -9,7 +9,6 @@ from admetrics.request_intelligence import interpret
 from admetrics.case_context import assess
 from admetrics.business_rules import compile_rules
 from admetrics.financial_intelligence import assess as assess_finance
-from admetrics.metrics import compute
 from admetrics.evidence_packet import size
 
 def run_case(dataset,case_id):
@@ -19,13 +18,13 @@ def run_case(dataset,case_id):
     result["reasoning_view"]["request_interpretation"]=interpret(evidence["request"])
     result["reasoning_view"]["context_analysis"]=assess(evidence)
     result["reasoning_view"]["business_rules"]=compile_rules(evidence["request"])
-    result["reasoning_view"]["financial_analysis"]=assess_finance(evidence["request"],compute(evidence))
+    result["reasoning_view"]["financial_analysis"]=assess_finance(evidence["request"],result["reasoning_view"]["decision"]["candidate_decisions"])
     if "diagnostics" in result:
         diag=result["diagnostics"]
         diag["reasoning_bytes"]=size(result["reasoning_view"])
         diag["byte_reduction_pct"]=100*(diag["baseline_bytes"]-diag["reasoning_bytes"])/diag["baseline_bytes"]
     result["execution"]={"case_id":case_id,"mode":"deterministic_baseline",
-        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context"],
+        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context","compile_business_rules","assess_finance"],
         "model_calls":0,"semantic_review_required":True,"submission_ready":False}
     return result
 
