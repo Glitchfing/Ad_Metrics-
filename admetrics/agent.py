@@ -6,14 +6,21 @@ from admetrics.evidence import load_case
 from admetrics.briefs import retrieve_brief
 from admetrics.evidence_packet import compact
 from admetrics.request_intelligence import interpret
+from admetrics.case_context import assess
+from admetrics.evidence_packet import size
 
 def run_case(dataset,case_id):
     evidence=load_case(dataset,case_id)
     brief=retrieve_brief(dataset,evidence["request"]["campaign_id"])
     result=compact(evidence,brief)
     result["reasoning_view"]["request_interpretation"]=interpret(evidence["request"])
+    result["reasoning_view"]["context_analysis"]=assess(evidence)
+    if "diagnostics" in result:
+        diag=result["diagnostics"]
+        diag["reasoning_bytes"]=size(result["reasoning_view"])
+        diag["byte_reduction_pct"]=100*(diag["baseline_bytes"]-diag["reasoning_bytes"])/diag["baseline_bytes"]
     result["execution"]={"case_id":case_id,"mode":"deterministic_baseline",
-        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request"],
+        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context"],
         "model_calls":0,"semantic_review_required":True,"submission_ready":False}
     return result
 
