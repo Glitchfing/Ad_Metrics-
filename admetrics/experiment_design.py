@@ -13,7 +13,7 @@ def extract(rows):
     fixed=common("held_fixed",r"\bboth arms shared ([^.!?]+)[.!?]")
     held=[]
     if fixed:
-        held=[x.strip() for x in re.split(r",\s*|\s+and\s+",fixed[0]) if x.strip()]
+        held=[x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+",fixed[0]) if x.strip()]
     return {"varied":varied,"held_fixed":held,
         "review_required":True,
         "provenance":[{"source_id":r["arm_id"],"changed_element":r.get("changed_element"),"held_fixed":r.get("held_fixed"),"assignment_method":r.get("assignment_method")} for r in rows],
