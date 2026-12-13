@@ -13,6 +13,7 @@ from admetrics.evidence_packet import size
 from admetrics.booking_integration import assess as assess_booking
 from admetrics.sensitivity import assess as assess_sensitivity
 from admetrics.marginal import assess as assess_marginal
+from admetrics.diagnostics import assess as assess_diagnostics
 
 def run_case(dataset,case_id,reviewed_booking=None):
     evidence=load_case(dataset,case_id)
@@ -25,12 +26,13 @@ def run_case(dataset,case_id,reviewed_booking=None):
     result["reasoning_view"]["booking_analysis"]=assess_booking(evidence["request"],result["reasoning_view"]["decision"]["candidate_decisions"],reviewed_booking)
     result["reasoning_view"]["sensitivity_analysis"]=assess_sensitivity(evidence,result["reasoning_view"]["decision"]["candidate_decisions"])
     result["reasoning_view"]["marginal_analysis"]=assess_marginal(evidence["request"],result["reasoning_view"]["decision"])
+    result["reasoning_view"]["performance_diagnostics"]=assess_diagnostics(evidence,result["reasoning_view"]["decision"]["candidate_decisions"])
     if "diagnostics" in result:
         diag=result["diagnostics"]
         diag["reasoning_bytes"]=size(result["reasoning_view"])
         diag["byte_reduction_pct"]=100*(diag["baseline_bytes"]-diag["reasoning_bytes"])/diag["baseline_bytes"]
     result["execution"]={"case_id":case_id,"mode":"deterministic_baseline",
-        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context","compile_business_rules","assess_finance","assess_booking","assess_sensitivity","assess_marginal"],
+        "stages":["load_case","retrieve_brief","calculate_and_optimize","rank_creatives","compact_evidence","interpret_request","assess_context","compile_business_rules","assess_finance","assess_booking","assess_sensitivity","assess_marginal","assess_diagnostics"],
         "model_calls":0,"semantic_review_required":True,"submission_ready":False}
     return result
 
