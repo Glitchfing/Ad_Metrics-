@@ -6,6 +6,7 @@ from admetrics.vertical_slice import summarize
 from admetrics.allocation_validator import validate
 from admetrics.llm import Client
 from admetrics.output_intelligence import enrich
+from admetrics.output_validation import validate_row
 
 FIELDS=["case_id","allocations_json","unallocated_budget_usd","decision_metrics_json","creative_recommendations_json","comparisons_json","evidence_refs_json","rationale"]
 
@@ -43,6 +44,7 @@ def main():
                 packet=execute(dataset,cid,client)
                 atomic(path,packet)
             row=serialize(packet)
+            validate_row(row,packet['raw_evidence']['request'])
             if row["case_id"]!=cid: raise ValueError("Checkpoint case mismatch")
             rows.append(row)
             print(cid,"ok",flush=True)
