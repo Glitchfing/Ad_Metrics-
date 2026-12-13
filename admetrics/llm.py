@@ -22,10 +22,14 @@ class Client:
         with urlopen(req,timeout=30) as response:
             result=json.load(response)
         return sorted(row["name"].removeprefix("models/") for row in result.get("models",[]) if "generateContent" in row.get("supportedGenerationMethods",[])) if self.native else sorted(row["id"].removeprefix("models/") for row in result.get("data",[]) if isinstance(row.get("id"),str))
-    def complete(self,system,payload):
+    def complete(self,system,payload,schema=None):
         body=json.dumps({"model":self.model,"messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(payload,allow_nan=False)}],"temperature":0,"response_format":{"type":"json_object"}}).encode()
         if self.native:
             body=json.dumps({"systemInstruction":{"parts":[{"text":system}]},"contents":[{"role":"user","parts":[{"text":json.dumps(payload,allow_nan=False)}]}],"generationConfig":{"temperature":0,"responseMimeType":"application/json"}}).encode()
+        if self.native and schema is not None:
+            config=json.loads(body)
+            config["generationConfig"]["responseSchema"]=schema
+            body=json.dumps(config).encode()
         for attempt in range(3):
             start=time.monotonic()
             record={"model":self.model,"attempt":attempt+1,"usage":None}
@@ -41,7 +45,12 @@ class Client:
                     record["usage"]={"prompt_tokens":usage.get("promptTokenCount"),"completion_tokens":usage.get("candidatesTokenCount"),"total_tokens":usage.get("totalTokenCount")}
                     parsed=json.loads("".join(p.get("text","") for p in result["candidates"][0]["content"]["parts"] if not p.get("thought")))
                 else: parsed=json.loads(result["choices"][0]["message"]["content"])
-                if not isinstance(parsed,dict): raise ValueError("Expected JSON object")
+                if isinstance(parsed,list) and schema is not None and set(schema.get("properties",{}))=={"requirements"} and all(isinstance(item,dict) for item in parsed):
+                    parsed={"requirements":parsed}
+                    record["normalized_array"]=True
+                if not isinstance(parsed,dict):
+                    record["status"]="invalid_json_shape"
+                    raise ValueError("Expected JSON object, received "+type(parsed).__name__)
                 record["status"]="ok"
                 return parsed
             except HTTPError as exc:
