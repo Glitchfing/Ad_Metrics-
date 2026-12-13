@@ -55,7 +55,8 @@ def main():
                +"budget reconciled and row schema valid"
                +("; audit screening: "+", ".join(flags) if flags else "")
                +"; creative and semantic correctness not independently certified.")
-            lines.append("| "+safe(cid)+" | Review required | "+safe(s)+" |")
+            verdict="Review required" if flags else "Pass (checked invariants only)"
+            lines.append("| "+safe(cid)+" | "+verdict+" | "+safe(s)+" |")
         except Exception as exc:
             bad+=1
             lines.append("| "+safe(cid)+" | Fail | "+safe(type(exc).__name__+": "+str(exc))+" |")
