@@ -21,13 +21,13 @@ def supplement(packet,row,recommendations,reasons,cite):
     if re.search(r"test|experiment",q,re.I):
         for limit in e["limits"]:
             s=limit.get("reason") or ""
-            m=re.search(r"test slot is ([A-Za-z]+ \d+)\. The agreed media floor is \$([\d.]+) for each arm and the experiment readout setup is \$([\d.]+) once\. Each arm must book (\d+) distinct eligible recipients, with (\d+) available per arm in total and (\d+) assigned per arm per day\. Allow (\d+) days after delivery",s)
+            m=re.search(r"test slot is ([A-Za-z]+ \d+)\. The agreed media floor is \$([\d.]+) for each arm and the experiment readout setup is \$([\d.]+) once\. Each arm must book (\d+) distinct eligible recipients, with (\d+) available per arm in total and (\d+) assigned per arm per day\. Allow (\d+|one|two|three|four|five|six|seven) days after delivery",s)
             if not m or "signed" not in s.lower(): continue
             from datetime import datetime
             start=date.fromisoformat(r["as_of"])
             try: start=datetime.strptime(str(start.year)+" "+m[1],"%Y %B %d").date()
             except ValueError: continue
-            arm,fee=float(m[2]),float(m[3]); n,total,daily,review=map(int,m.groups()[3:])
+            arm,fee=float(m[2]),float(m[3]); n,total,daily=map(int,m.groups()[3:6]); review={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7}.get(m[7]); review=int(m[7]) if review is None else review
             if daily<=0: continue
             end=start+timedelta(days=math.ceil(n/daily)+review)
             deadline=None
