@@ -8,6 +8,8 @@ from admetrics.evidence_packet import compact
 from admetrics.request_intelligence import interpret
 from admetrics.case_context import assess
 from admetrics.business_rules import compile_rules
+from admetrics.financial_intelligence import assess as assess_finance
+from admetrics.metrics import compute
 from admetrics.evidence_packet import size
 
 def run_case(dataset,case_id):
@@ -17,6 +19,7 @@ def run_case(dataset,case_id):
     result["reasoning_view"]["request_interpretation"]=interpret(evidence["request"])
     result["reasoning_view"]["context_analysis"]=assess(evidence)
     result["reasoning_view"]["business_rules"]=compile_rules(evidence["request"])
+    result["reasoning_view"]["financial_analysis"]=assess_finance(evidence["request"],compute(evidence))
     if "diagnostics" in result:
         diag=result["diagnostics"]
         diag["reasoning_bytes"]=size(result["reasoning_view"])
