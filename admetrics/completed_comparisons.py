@@ -1,6 +1,7 @@
 """Historical comparison output with arm-level metrics and explicit evidence."""
 from collections import defaultdict
 from admetrics.metrics import compute
+from admetrics.experiment_design import extract
 
 def comparisons(evidence):
     req=evidence["request"]
@@ -27,7 +28,8 @@ def comparisons(evidence):
                 findings.append(a["arm_id"]+": pooling or missing evidence requires review.")
                 continue
             findings.append(f"{a['arm_id']}: spend USD {m['historical_spend_usd']}; qualifying outcomes {m['confirmed_outcomes']}; CPA USD {m['cost_per_outcome_usd']}; {req['secondary_metric']} {m['secondary_rate_pct']} percent ({m['secondary_status']}); meets limit: {m['secondary_pass']}.")
+        design=extract(rows)
         output.append({"status":"analyzed","comparison_id":cid,"arms":[a["arm_id"] for a in arms],
-            "varied":[],"held_fixed":[],"finding":" ".join(findings)+" Descriptive only; design and controlled variables require review.",
+            "varied":design["varied"],"held_fixed":design["held_fixed"],"design_extraction":design,"finding":" ".join(findings)+" Descriptive only; design and controlled variables require review.",
             "arm_details":arms,"evidence_refs":refs,"design_records":rows})
     return output
